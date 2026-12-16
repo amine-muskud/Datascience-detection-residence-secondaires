@@ -1,0 +1,361 @@
+{
+  "source": "Enedis open data (RES2-6-9.csv)",
+  "stabilite": {
+    "rs_kmeans": 32,
+    "rs_tirage_median": 32,
+    "rs_tirage_q05": 19,
+    "rs_tirage_q95": 37,
+    "tirages_hors_sujet": 0.065,
+    "noyau_stable": 18,
+    "rs_kmeans_instables": 14
+  },
+  "effectifs": [
+    {
+      "methode": "K-Means",
+      "rs_trouvees": 32
+    },
+    {
+      "methode": "GMM",
+      "rs_trouvees": 84
+    },
+    {
+      "methode": "Ward",
+      "rs_trouvees": 37
+    },
+    {
+      "methode": "Règle 7 %",
+      "rs_trouvees": 33
+    }
+  ],
+  "benchmark": [
+    {
+      "famille": "non supervisée",
+      "methode": "K-Means, variables d'origine",
+      "precision_moy": 0.6868686868686869,
+      "rappel_moy": 0.19393939393939394,
+      "f1_moy": 0.2955462852630114,
+      "pr_auc_moy": NaN,
+      "rs_predites_moy": 10.6,
+      "precision_ecart": 0.29146709250560704,
+      "rappel_ecart": 0.03455077045754964,
+      "f1_ecart": 0.05925772511299815,
+      "pr_auc_ecart": NaN,
+      "rs_predites_ecart": 4.560701700396551
+    },
+    {
+      "famille": "non supervisée",
+      "methode": "GMM, variables d'origine",
+      "precision_moy": 0.4865047233468286,
+      "rappel_moy": 0.22424242424242422,
+      "f1_moy": 0.3052314905895469,
+      "pr_auc_moy": NaN,
+      "rs_predites_moy": 15.6,
+      "precision_ecart": 0.17186090433112725,
+      "rappel_ecart": 0.06283770107069006,
+      "f1_ecart": 0.08904070918705755,
+      "pr_auc_ecart": NaN,
+      "rs_predites_ecart": 2.792848008753788
+    },
+    {
+      "famille": "non supervisée",
+      "methode": "Règle 7 % de jours à zéro",
+      "precision_moy": 0.4581131149552203,
+      "rappel_moy": 0.19393939393939394,
+      "f1_moy": 0.2704140062835715,
+      "pr_auc_moy": 0.2513160450660451,
+      "rs_predites_moy": 14.6,
+      "precision_ecart": 0.15767880642099497,
+      "rappel_ecart": 0.03455077045754964,
+      "f1_ecart": 0.05712627662052884,
+      "pr_auc_ecart": 0.03128528603220147,
+      "rs_predites_ecart": 2.9664793948382653
+    },
+    {
+      "famille": "non supervisée",
+      "methode": "K-Means, variables d'occupation",
+      "precision_moy": 0.9117994987468672,
+      "rappel_moy": 0.5696969696969697,
+      "f1_moy": 0.6991354749975439,
+      "pr_auc_moy": NaN,
+      "rs_predites_moy": 20.6,
+      "precision_ecart": 0.10405030835092675,
+      "rappel_ecart": 0.10141333654958494,
+      "f1_ecart": 0.0978109302650484,
+      "pr_auc_ecart": NaN,
+      "rs_predites_ecart": 2.6076809620810595
+    },
+    {
+      "famille": "supervisée",
+      "methode": "Régression logistique, variables d'origine",
+      "precision_moy": 0.6577349358715818,
+      "rappel_moy": 0.9333333333333333,
+      "f1_moy": 0.7712628358930764,
+      "pr_auc_moy": 0.9028609339303355,
+      "rs_predites_moy": 47.0,
+      "precision_ecart": 0.05960463127544747,
+      "rappel_ecart": 0.03951031760728878,
+      "f1_ecart": 0.054109815268752776,
+      "pr_auc_ecart": 0.03701620218596979,
+      "rs_predites_ecart": 2.4494897427831774
+    },
+    {
+      "famille": "supervisée",
+      "methode": "Random Forest, variables d'origine",
+      "precision_moy": 0.7744123227354935,
+      "rappel_moy": 0.8787878787878787,
+      "f1_moy": 0.8218080718080719,
+      "pr_auc_moy": 0.8878315636998648,
+      "rs_predites_moy": 37.6,
+      "precision_ecart": 0.04386380957336539,
+      "rappel_ecart": 0.037113480951260235,
+      "f1_ecart": 0.012688193841534927,
+      "pr_auc_ecart": 0.015055253677684888,
+      "rs_predites_ecart": 3.4351128074635335
+    },
+    {
+      "famille": "supervisée",
+      "methode": "Réseau de neurones, variables d'origine",
+      "precision_moy": 0.8396803662814099,
+      "rappel_moy": 0.8242424242424242,
+      "f1_moy": 0.8316774519013326,
+      "pr_auc_moy": 0.9083099677058485,
+      "rs_predites_moy": 32.4,
+      "precision_ecart": 0.055566448903857986,
+      "rappel_ecart": 0.05828904261112532,
+      "f1_ecart": 0.054783592625837166,
+      "pr_auc_ecart": 0.014133677809740458,
+      "rs_predites_ecart": 1.1401754250991376
+    },
+    {
+      "famille": "supervisée",
+      "methode": "Régression logistique, variables d'occupation",
+      "precision_moy": 0.7207829242094783,
+      "rappel_moy": 0.9090909090909092,
+      "f1_moy": 0.8026483294162714,
+      "pr_auc_moy": 0.9232478999696745,
+      "rs_predites_moy": 42.0,
+      "precision_ecart": 0.0943807106037981,
+      "rappel_ecart": 0.05669177858748397,
+      "f1_ecart": 0.07723559053791457,
+      "pr_auc_ecart": 0.060956571782150575,
+      "rs_predites_ecart": 4.183300132670378
+    },
+    {
+      "famille": "supervisée",
+      "methode": "Random Forest, variables d'occupation",
+      "precision_moy": 0.8484212513997932,
+      "rappel_moy": 0.890909090909091,
+      "f1_moy": 0.8671820109354991,
+      "pr_auc_moy": 0.9373438093786779,
+      "rs_predites_moy": 34.8,
+      "precision_ecart": 0.0678047778852153,
+      "rappel_ecart": 0.07297936108358975,
+      "f1_ecart": 0.054289791873092165,
+      "pr_auc_ecart": 0.04187628710260383,
+      "rs_predites_ecart": 3.5637059362410923
+    },
+    {
+      "famille": "supervisée",
+      "methode": "Réseau de neurones, variables d'occupation",
+      "precision_moy": 0.8961206896551724,
+      "rappel_moy": 0.8363636363636363,
+      "f1_moy": 0.8647146401985111,
+      "pr_auc_moy": 0.9053786369376375,
+      "rs_predites_moy": 30.8,
+      "precision_ecart": 0.07396434293939616,
+      "rappel_ecart": 0.08187427930973512,
+      "f1_ecart": 0.07511818337584321,
+      "pr_auc_ecart": 0.05562599627995337,
+      "rs_predites_ecart": 1.6431676725154982
+    }
+  ],
+  "apprentissage": [
+    {
+      "etiquettes": 20,
+      "precision": 0.7614112158933217,
+      "rappel": 0.5887096774193548,
+      "f1": 0.6395607920143846
+    },
+    {
+      "etiquettes": 40,
+      "precision": 0.837714235910713,
+      "rappel": 0.6799999999999999,
+      "f1": 0.7188584442726353
+    },
+    {
+      "etiquettes": 80,
+      "precision": 0.8146503626802218,
+      "rappel": 0.812962962962963,
+      "f1": 0.8032702122579003
+    },
+    {
+      "etiquettes": 160,
+      "precision": 0.8201842488194118,
+      "rappel": 0.8125,
+      "f1": 0.8121982218028094
+    },
+    {
+      "etiquettes": 320,
+      "precision": 0.8038383838383838,
+      "rappel": 0.8125,
+      "f1": 0.8020163152980491
+    }
+  ],
+  "vrais_logements": {
+    "kmeans_origine": 32,
+    "kmeans_occupation": 40,
+    "modele_supervise": 13,
+    "votes": {
+      "0": 450,
+      "1": 24,
+      "2": 17,
+      "3": 9
+    }
+  },
+  "prevision": [
+    {
+      "modele": "Veille (J-1)",
+      "mae": 2.4971479263888887,
+      "rmse": 3.767151415006833,
+      "r2": 0.6841232425996142,
+      "gain_vs_veille": 0.0,
+      "mae_rp": 2.525235901887464,
+      "mae_rs": 2.086361284722222
+    },
+    {
+      "modele": "Même jour, semaine d'avant (J-7)",
+      "mae": 3.611395534722222,
+      "rmse": 5.242495680067983,
+      "r2": 0.3882588700230535,
+      "gain_vs_veille": -0.44620809066150935,
+      "mae_rp": 3.6414152406813862,
+      "mae_rs": 3.1723573350694445
+    },
+    {
+      "modele": "Moyenne des 7 derniers jours",
+      "mae": 2.6035280347222223,
+      "rmse": 3.8411112370963756,
+      "r2": 0.6715983828023002,
+      "gain_vs_veille": -0.04260064340167835,
+      "mae_rp": 2.6265181231769774,
+      "mae_rs": 2.2672979910714286
+    },
+    {
+      "modele": "Régression linéaire (projet initial)",
+      "mae": 2.354999367152785,
+      "rmse": 3.429477804062614,
+      "r2": 0.7382133405899276,
+      "gain_vs_veille": 0.056924364685781326,
+      "mae_rp": 2.3719484434203117,
+      "mae_rs": 2.1071191267402054
+    },
+    {
+      "modele": "Random Forest (projet initial)",
+      "mae": 2.326467523436434,
+      "rmse": 3.4165635994643755,
+      "r2": 0.7401812209997392,
+      "gain_vs_veille": 0.06835013702983739,
+      "mae_rp": 2.3489682735227295,
+      "mae_rs": 1.9973940534243566
+    },
+    {
+      "modele": "Gradient boosting (variables enrichies)",
+      "mae": 2.2958713820527765,
+      "rmse": 3.3600300588466245,
+      "r2": 0.7487084740098182,
+      "gain_vs_veille": 0.08060257152133432,
+      "mae_rp": 2.3185274271587266,
+      "mae_rs": 1.9645267223782514
+    }
+  ],
+  "generation": [
+    {
+      "groupe": "RP",
+      "saison": "hiver",
+      "generateur": "initial",
+      "mae_profil_moyen": 0.0009538621542077875,
+      "mae_ecart_type": 0.2621142072176818,
+      "wasserstein_total_jour": 9.58063619387228,
+      "part_jours_vides_reels": 0.05426411195641965,
+      "part_jours_vides_generes": 0.0,
+      "auc_discriminateur": 0.9966763888888888
+    },
+    {
+      "groupe": "RP",
+      "saison": "hiver",
+      "generateur": "melange",
+      "mae_profil_moyen": 0.006969505181505441,
+      "mae_ecart_type": 0.02211831030222251,
+      "wasserstein_total_jour": 1.164136945708192,
+      "part_jours_vides_reels": 0.05426411195641965,
+      "part_jours_vides_generes": 0.04555273786043017,
+      "auc_discriminateur": 0.9723005555555556
+    },
+    {
+      "groupe": "RP",
+      "saison": "ete",
+      "generateur": "initial",
+      "mae_profil_moyen": 0.0026476989993307796,
+      "mae_ecart_type": 0.16592459710277863,
+      "wasserstein_total_jour": 3.4357800664382605,
+      "part_jours_vides_reels": 0.05578781122259383,
+      "part_jours_vides_generes": 0.0,
+      "auc_discriminateur": 0.9978619444444444
+    },
+    {
+      "groupe": "RP",
+      "saison": "ete",
+      "generateur": "melange",
+      "mae_profil_moyen": 0.009077804912441818,
+      "mae_ecart_type": 0.04471632988859316,
+      "wasserstein_total_jour": 0.6778654239061793,
+      "part_jours_vides_reels": 0.05578781122259383,
+      "part_jours_vides_generes": 0.023992010405053884,
+      "auc_discriminateur": 0.9772325000000001
+    },
+    {
+      "groupe": "RS",
+      "saison": "hiver",
+      "generateur": "initial",
+      "mae_profil_moyen": 0.004398299031346409,
+      "mae_ecart_type": 0.2642042343367365,
+      "wasserstein_total_jour": 11.272755542489763,
+      "part_jours_vides_reels": 0.38495879120879123,
+      "part_jours_vides_generes": 0.0,
+      "auc_discriminateur": 0.9980482933599882
+    },
+    {
+      "groupe": "RS",
+      "saison": "hiver",
+      "generateur": "melange",
+      "mae_profil_moyen": 0.010372786983331715,
+      "mae_ecart_type": 0.03734424215351715,
+      "wasserstein_total_jour": 0.920107127688713,
+      "part_jours_vides_reels": 0.38495879120879123,
+      "part_jours_vides_generes": 0.27953296703296704,
+      "auc_discriminateur": 0.976477547469392
+    },
+    {
+      "groupe": "RS",
+      "saison": "ete",
+      "generateur": "initial",
+      "mae_profil_moyen": 0.0028279459725316252,
+      "mae_ecart_type": 0.1632425900748771,
+      "wasserstein_total_jour": 4.174741123637724,
+      "part_jours_vides_reels": 0.16304347826086957,
+      "part_jours_vides_generes": 0.0,
+      "auc_discriminateur": 0.9968083001978121
+    },
+    {
+      "groupe": "RS",
+      "saison": "ete",
+      "generateur": "melange",
+      "mae_profil_moyen": 0.007255960353885813,
+      "mae_ecart_type": 0.04205711743422303,
+      "wasserstein_total_jour": 0.7065747894484027,
+      "part_jours_vides_reels": 0.16304347826086957,
+      "part_jours_vides_generes": 0.10563858695652174,
+      "auc_discriminateur": 0.9742344730329027
+    }
+  ]
+}
