@@ -1,310 +1,272 @@
-# Repérer les résidences secondaires avec les courbes Linky
+# Détection de résidences secondaires à partir de courbes de charge Linky
 
-Ce projet part d'une question simple : en regardant seulement la consommation électrique d'un logement, est-ce qu'on peut dire si quelqu'un y vit toute l'année (résidence principale, RP) ou seulement de temps en temps (résidence secondaire, RS) ?
+<p>
+<img alt="Machine Learning" src="https://img.shields.io/badge/Machine%20Learning-6A4CE2?style=flat-square">
+<img alt="Clustering" src="https://img.shields.io/badge/Clustering-00B894?style=flat-square">
+<img alt="Classification" src="https://img.shields.io/badge/Classification-257DE0?style=flat-square">
+<img alt="Feature engineering" src="https://img.shields.io/badge/Feature%20engineering-EC4647?style=flat-square">
+<img alt="Évaluation de modèles" src="https://img.shields.io/badge/%C3%89valuation%20de%20mod%C3%A8les-008A17?style=flat-square">
+<img alt="Séries temporelles" src="https://img.shields.io/badge/S%C3%A9ries%20temporelles-D28E05?style=flat-square">
+<img alt="Modèles génératifs" src="https://img.shields.io/badge/Mod%C3%A8les%20g%C3%A9n%C3%A9ratifs-E24D8B?style=flat-square">
+<img alt="Data visualisation" src="https://img.shields.io/badge/Data%20visualisation-F47230?style=flat-square">
+<img alt="Open data Enedis" src="https://img.shields.io/badge/Open%20data%20Enedis-1F5FAD?style=flat-square">
+</p>
+<p>
+<img alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white">
+<img alt="pandas" src="https://img.shields.io/badge/pandas-150458?style=flat-square&amp;logo=pandas&amp;logoColor=white">
+<img alt="NumPy" src="https://img.shields.io/badge/NumPy-013243?style=flat-square&amp;logo=numpy&amp;logoColor=white">
+<img alt="scikit-learn" src="https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&amp;logo=scikitlearn&amp;logoColor=white">
+<img alt="SciPy" src="https://img.shields.io/badge/SciPy-0054A6?style=flat-square&amp;logo=scipy&amp;logoColor=white">
+<img alt="Matplotlib" src="https://img.shields.io/badge/Matplotlib-11557C?style=flat-square">
+<img alt="Plotly" src="https://img.shields.io/badge/Plotly-3F4F75?style=flat-square&amp;logo=plotly&amp;logoColor=white">
+<img alt="Streamlit" src="https://img.shields.io/badge/Streamlit-FF4B4B?style=flat-square&amp;logo=streamlit&amp;logoColor=white">
+<img alt="pytest" src="https://img.shields.io/badge/pytest-0A9EDC?style=flat-square&amp;logo=pytest&amp;logoColor=white">
+<img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&amp;logo=githubactions&amp;logoColor=white">
+</p>
 
-Pour y répondre, j'ai travaillé sur un jeu de données ouvert d'Enedis qui contient les courbes de charge de 500 compteurs Linky, une mesure toutes les 30 minutes pendant un an. Le projet de départ était une série de 4 notebooks (clustering, classification, prévision, génération) avec un tableau de bord Streamlit. Je l'ai repris pour en faire un vrai projet Python, et surtout pour vérifier si les résultats tenaient debout. Plusieurs ne tenaient pas, donc j'ai construit une façon de les mesurer pour de vrai et j'ai amélioré les méthodes.
+Projet de data science réalisé dans le cadre d'un projet scolaire. Objectif : classer des logements en résidence principale (RP) ou résidence secondaire (RS) à partir de leur seule courbe de charge électrique, sur 500 compteurs Linky de l'open data Enedis au pas de 30 minutes.
 
-![Tableau de bord : un logement souvent vide, une ligne par jour et une colonne par demi-heure](docs/img/tableau_de_bord.png)
+Le projet couvre toute la chaîne : ingestion des données, feature engineering, clustering et classification supervisée, banc d'essai semi-synthétique avec vérité terrain pour évaluer les méthodes, prévision de la consommation à J+1, génération de courbes synthétiques, et un package Python avec ligne de commande, rapport automatique, tableau de bord Streamlit, tests et intégration continue.
 
-## Pourquoi c'est utile
+![Tableau de bord Streamlit : carte jour × demi-heure d'un logement souvent vide](docs/img/tableau_de_bord.png)
 
-Savoir si un logement est habité à l'année, ça intéresse plusieurs acteurs. Une commune, par exemple, puisque la taxe d'habitation existe encore pour les résidences secondaires. Ou le gestionnaire du réseau électrique, qui doit prévoir la consommation d'un quartier, et un village de bord de mer ne se comporte pas du tout pareil en août et en février.
-
-Le problème, c'est que personne ne déclare ça à son fournisseur d'électricité. La seule trace, c'est la courbe de consommation. Une RS a des périodes où il n'y a personne : la consommation tombe au minimum (le frigo, la box internet, parfois le chauffe-eau) ou à zéro si le compteur est coupé. Le but est de repérer ces périodes de façon fiable.
-
-## Les données
+## Données
 
 | | |
 |---|---|
-| Jeu de données | [Courbes de charge fictives expérimentales, profil RES2, plage 6 à 9 kVA](https://opendata.enedis.fr/datasets/courbes-de-charges-fictives-res2-6-9) |
-| Producteur | Enedis, plateforme open data |
+| Source | [Courbes de charge fictives expérimentales, profil RES2, plage 6 à 9 kVA](https://opendata.enedis.fr/datasets/courbes-de-charges-fictives-res2-6-9), open data Enedis |
 | Licence | Licence Ouverte / Open Licence version 2.0 (Etalab) |
-| Contenu | 500 compteurs, une valeur toutes les 30 minutes, du 1er novembre 2023 au 29 octobre 2024 |
-| Taille | 8,7 millions de lignes, 392 Mo en CSV (50 Mo zippé) |
-| Colonnes | `ID` (identifiant du compteur), `horodate` (heure locale avec décalage UTC), `valeur` (puissance moyenne en W) |
+| Volume | 500 compteurs × 17 472 demi-heures = 8,7 millions de lignes (392 Mo en CSV, 50 Mo zippé) |
+| Période | 1er novembre 2023 au 29 octobre 2024 |
+| Schéma | `ID;horodate;valeur`, horodate ISO avec décalage UTC, valeur en W (puissance moyenne sur la demi-heure) |
+| Représentation | tenseur NumPy `(500, 364, 48)` en kWh par demi-heure, en heure locale Europe/Paris, NaN pour les mesures absentes |
 
-Le profil RES2 correspond à des particuliers en option heures pleines / heures creuses, avec une puissance souscrite entre 6 et 9 kVA.
+Les courbes sont générées par Enedis avec un GAN entraîné sur de vraies courbes, et les identifiants sont fictifs. Il n'y a donc aucune étiquette RP/RS, ce qui oblige à construire une vérité terrain pour l'évaluation (section 4). Le dataset n'est pas versionné : `python -m rsrp telecharger` le récupère sur l'API data-fair d'Enedis et vérifie son empreinte MD5.
 
-Il y a un point important à savoir : ces courbes sont fictives. Enedis les a générées avec un modèle génératif (un GAN) entraîné sur de vraies courbes, et les identifiants sont inventés aussi. Il n'y a donc personne de réel derrière, et c'est sans doute ce qui permet de les publier. Ça veut aussi dire deux choses pour ce projet :
+![Consommation moyenne journalière et profil intra journalier hiver/été](docs/img/conso_annee.png)
 
-1. aucune étiquette ne dit quel logement est une RS, il faut donc trouver un autre moyen de vérifier les résultats ;
-2. certains motifs peuvent venir du GAN et pas de la vraie vie (on voit par exemple des plateaux parfaitement plats pendant plusieurs heures).
+## 1. Ingestion et représentation
 
-![Consommation moyenne par jour sur l'année, et journée type en hiver et en été](docs/img/conso_annee.png)
+`rsrp/donnees.py` détecte le séparateur, normalise les noms de colonnes, convertit les horodates en heure locale puis remplit un tableau `(clients, jours, demi-heures)` par indexation vectorisée (environ 4 s pour les 8,7 millions de lignes). Travailler en heure locale garde les journées alignées sur le rythme réel du logement, y compris aux changements d'heure. `rsrp/calendrier.py` fournit les jours fériés et les vacances scolaires 2023-2024 par zone A, B et C.
 
-On voit bien le chauffage électrique : un logement consomme en moyenne 27 kWh par jour en janvier contre 10 en été. Les week-ends sont aussi un peu plus hauts que la semaine (16,7 contre 15,6 kWh), parce que les gens sont plus souvent chez eux.
+## 2. Feature engineering
 
-## Le projet de départ
+Deux jeux de variables par logement (`rsrp/variables.py`).
 
-Les 4 notebooks d'origine faisaient ceci :
+Variables d'activité, calculées à partir des jours à consommation nulle :
 
-| Étape | Méthode | Résultat obtenu |
-|---|---|---|
-| 1. Clustering | 6 variables par logement, puis K-Means avec 2 groupes | 469 RP et 31 RS |
-| 2. Classification | Régression logistique, Random Forest et réseau de neurones entraînés sur les groupes du K-Means | Précision et rappel autour de 0,99 à 1,00 |
-| 3. Prévision | Régression linéaire et Random Forest pour prévoir la consommation du lendemain | R² de 0,75 |
-| 4. Génération | Profil moyen de chaque groupe plus un bruit gaussien lissé | Erreur sur le profil moyen proche de 0 |
-
-Les 6 variables du clustering étaient :
-
-| Variable | Ce qu'elle mesure |
+| Variable | Définition |
 |---|---|
-| `active_day_rate` | part des jours où la consommation est supérieure à 0 |
-| `max_gap_days` | plus longue suite de jours à 0 |
-| `n_periodes` | nombre de périodes d'activité séparées par des jours à 0 |
-| `conso_moy_kWh` | consommation moyenne par jour |
-| `r_ete` | consommation d'été divisée par la consommation moyenne |
-| `delta_hiver_ete` | consommation d'hiver moins consommation d'été |
+| `active_day_rate` | part de jours avec une consommation strictement positive |
+| `max_gap_days` | plus longue suite de jours à zéro |
+| `n_periodes` | nombre de séquences de jours actifs |
+| `conso_moy_kWh` | consommation journalière moyenne |
+| `r_ete` | rapport entre la consommation d'été et la moyenne annuelle |
+| `delta_hiver_ete` | consommation journalière moyenne en hiver moins en été |
 
-## Ce qui n'allait pas
+Variables d'occupation. Une RS dont le compteur reste sous tension (réfrigérateur, box, chauffage hors gel) n'a presque jamais de jour à zéro, donc les variables d'activité ne la voient pas. Je définis le talon d'un logement comme le 5e centile de ses demi-heures non nulles, et un jour vide comme un jour dont la moyenne est nulle ou inférieure à 2 × talon. Le seuil est relatif à chaque logement, ce qui le rend indépendant du niveau de consommation.
 
-En reprenant les notebooks, je me suis rendu compte que les bons chiffres ne prouvaient pas grand chose.
-
-### 1. La classification se notait elle-même
-
-Les modèles de classification étaient entraînés pour retrouver les groupes du K-Means, avec les mêmes variables que celles qui avaient servi à faire ces groupes. Ils apprennent donc juste à recopier le K-Means. J'ai vérifié : un arbre de décision qui pose une seule question ("est-ce que `active_day_rate` est inférieur à 0,93 ?") obtient déjà un F1 de 0,94. Le score de 0,99 mesure si le modèle imite le K-Means, pas s'il trouve les résidences secondaires.
-
-### 2. Le nombre de RS dépendait de la méthode
-
-Sans étiquettes, rien ne dit que 31 est le bon nombre. J'ai relancé le même découpage avec d'autres méthodes et en tirant les logements au hasard (bootstrap) :
-
-| Test | Résultat |
+| Variable | Définition |
 |---|---|
-| K-Means (en heure française) | 32 RS |
+| `part_jours_vides` | proportion de jours vides |
+| `plus_longue_absence` | plus longue série de jours vides |
+| `nb_sejours` | nombre de séquences occupées |
+| `ecart_weekend` | taux d'occupation week-end moins semaine |
+| `ecart_vacances` | taux d'occupation vacances scolaires moins hors vacances |
+| `ecart_ete_hiver` | taux d'occupation été moins hiver |
+
+S'y ajoutent `conso_moy_kWh` et `delta_hiver_ete`.
+
+## 3. Clustering sur les vraies courbes
+
+K-Means (k = 2) sur les variables d'activité standardisées, comparé à une classification hiérarchique de Ward et à un mélange gaussien, puis robustesse du découpage par bootstrap :
+
+| Analyse | Résultat |
+|---|---|
+| K-Means | 32 RS |
 | Classification hiérarchique (Ward) | 37 RS |
-| Mélange gaussien | 84 RS |
-| K-Means sur 200 tirages | entre 19 et 37 RS pour la grande majorité des tirages, mais 6 % des tirages coupent complètement ailleurs, avec plus de 90 logements dans le groupe RS |
-| Logements classés RS dans au moins 95 % des tirages | 18 sur 32 |
+| Mélange gaussien (GMM, covariance pleine) | 84 RS |
+| Accord K-Means / GMM (ARI) | 0,44 |
+| Bootstrap K-Means, 200 tirages | 19 à 37 RS pour la majorité des tirages, 6 % des tirages produisent une partition différente (plus de 90 logements dans le groupe RS) |
+| Noyau stable (RS dans au moins 95 % des tirages) | 18 logements |
+| Silhouette | 0,67 pour k = 2, puis 0,35 ou moins |
 
-![Nombre de RS selon la méthode, et distribution sur 200 tirages](docs/img/methodes_reel.png)
+![Nombre de RS selon la méthode et distribution bootstrap](docs/img/methodes_reel.png)
 
-Le score de silhouette pour 2 groupes est élevé (0,67), mais il dit seulement qu'il existe un petit groupe bien à part des autres, pas que ce groupe est celui des RS.
+La silhouette élevée à k = 2 traduit surtout la présence d'un petit groupe isolé. Sans étiquettes, le nombre de RS dépend fortement de la méthode, d'où le banc d'essai.
 
-### 3. D'autres points
+## 4. Banc d'essai semi-synthétique
 
-La prévision n'était comparée à aucune méthode naïve. Or prévoir "demain comme aujourd'hui" marche déjà très bien sur ce genre de données, donc un R² de 0,75 seul ne dit pas si le modèle apporte quelque chose.
+Pour obtenir une vérité terrain, `rsrp/injection.py` cache des résidences secondaires dans les vraies courbes :
 
-La génération était évaluée seulement sur le profil moyen. Un générateur qui recopie la moyenne et ajoute un peu de bruit a forcément un score parfait sur ce critère, même si ses journées ne ressemblent à rien.
+1. Réserve : les 416 logements sans aucun jour à zéro.
+2. 8 % (33 logements) deviennent des RS, avec un calendrier d'occupation tiré parmi 4 profils : week-ends et vacances (50 %), été (25 %), location saisonnière (15 %), quasi principale (10 %). Les vacances suivent la zone scolaire tirée au hasard.
+3. Les jours d'absence sont remplacés par un modèle de logement vide construit sur le client lui-même : profil de talon (10e centile des demi-heures positives, par créneau) × U(0,7 ; 1,3) × bruit lognormal (σ = 0,2), plus une part U(0,1 ; 0,35) du surplus de chauffage hiver/été pondérée par mois (hors gel), plus des pics de Poisson(0,3). 15 % des RS ont le compteur coupé (zéros).
+4. Jours d'arrivée et de départ partiels : arrivée à 18 h, départ à 16 h.
+5. 7 % de RP difficiles (longue absence, emménagement en cours d'année) en mode coupure, veille ou éco, pour mesurer les faux positifs.
+6. 5 graines, résultats en moyenne ± écart type.
 
-Enfin, les heures étaient lues en UTC au lieu de l'heure française, et le chemin du fichier était écrit à la manière Windows, ce qui cassait le code sur un autre ordinateur.
+Les jours occupés restent les vraies courbes Enedis.
 
-## Ce que j'ai fait
+![Courbe réelle, même logement transformé en RS, RS probable du jeu Enedis](docs/img/exemple_courbes.png)
 
-### Étape 1 : passer des notebooks à un projet Python
+## 5. Comparaison des méthodes de détection
 
-J'ai réécrit le code en un package `rsrp` avec un module par sujet, une ligne de commande qui refait toute l'analyse, des tests et une intégration continue sur GitHub. Le jeu de données se télécharge directement depuis le site d'Enedis avec une vérification de l'empreinte du fichier. Les heures sont maintenant lues en heure française.
+Protocole : méthodes non supervisées appliquées telles quelles ; méthodes supervisées en validation croisée stratifiée à 5 plis (`predict_proba`, seuil 0,5), entraînées sur la vérité du banc. Modèles : régression logistique (`class_weight="balanced"`), Random Forest (300 arbres, `balanced`), MLP (64, 32). Métriques sur la classe RS : précision, rappel, F1, PR-AUC.
 
-### Étape 2 : fabriquer une vérité terrain
+| Méthode | Précision | Rappel | F1 | PR-AUC |
+|---|---|---|---|---|
+| K-Means, variables d'activité | 0,69 ± 0,29 | 0,19 ± 0,03 | 0,30 ± 0,06 | |
+| GMM, variables d'activité | 0,49 ± 0,17 | 0,22 ± 0,06 | 0,31 ± 0,09 | |
+| Règle `active_day_rate` ≤ 0,93 | 0,46 ± 0,16 | 0,19 ± 0,03 | 0,27 ± 0,06 | 0,25 |
+| K-Means, variables d'occupation | 0,91 ± 0,10 | 0,57 ± 0,10 | 0,70 ± 0,10 | |
+| Random Forest, variables d'activité | 0,77 ± 0,04 | 0,88 ± 0,04 | 0,82 ± 0,01 | 0,89 |
+| MLP, variables d'activité | 0,84 ± 0,06 | 0,82 ± 0,06 | 0,83 ± 0,05 | 0,91 |
+| Random Forest, variables d'occupation | 0,85 ± 0,07 | 0,89 ± 0,07 | 0,87 ± 0,05 | 0,94 |
+| MLP, variables d'occupation | 0,90 ± 0,07 | 0,84 ± 0,08 | 0,86 ± 0,08 | 0,91 |
 
-C'était le cœur du problème : pour mesurer si une méthode trouve les RS, il faut savoir lesquelles sont des RS. Comme le jeu Enedis n'a pas d'étiquettes, j'ai construit un banc d'essai en cachant des résidences secondaires dans les vraies courbes.
+Tableau complet dans [reports/resultats.md](reports/resultats.md).
 
-1. Je pars des 416 logements qui n'ont aucun jour à zéro sur l'année.
-2. J'en transforme 8 % (33 logements) en RS. C'est un peu moins que la moyenne française, autour de 10 % selon l'Insee. Chaque RS reçoit un calendrier de présence : week-ends et vacances, été seulement, location saisonnière, ou presque toute l'année.
-3. Les jours où le logement est vide, je remplace la vraie courbe par une consommation de logement vide, calculée à partir du talon du logement lui-même (sa consommation minimale), avec un peu de chauffage hors gel en hiver et quelques pics aléatoires. Dans 15 % des cas, le compteur est coupé et la consommation tombe à zéro.
-4. Pour piéger les méthodes, je transforme aussi 7 % de logements en RP avec une longue absence (un long voyage, un séjour à l'hôpital, un emménagement en cours d'année). Ce sont toujours des RP, il ne faut pas les classer en RS.
-5. Je refais tout ça avec 5 tirages différents et je donne la moyenne et l'écart type.
+![F1 par méthode sur 5 bancs](docs/img/banc_f1.png)
 
-Les jours où le logement est occupé restent les vraies courbes Enedis, on ne travaille donc pas sur des données entièrement inventées.
+![Taux de détection par profil de logement](docs/img/detail_profils.png)
 
-![Une vraie courbe, la même transformée en RS, et une RS probable trouvée dans les données](docs/img/exemple_courbes.png)
+Le K-Means sur variables d'activité ne détecte que les RS au compteur coupé (100 %) et classe en RS 14 % des RP avec longue absence. Sur les variables d'occupation, le K-Means retrouve environ la moitié des RS en veille avec 6 % de faux positifs sur les RP difficiles ; le Random Forest en retrouve 96 à 100 %. Les RS quasi principales (environ 75 % d'occupation) restent indétectables.
 
-Sur ces cartes, chaque ligne est un jour et chaque colonne une demi-heure. Au milieu, on voit le même logement transformé en RS : il ne reste que les week-ends, les vacances et l'été, le reste de l'année il consomme presque rien. À droite, c'est un logement du jeu Enedis que toutes les méthodes classent en RS : il est vide une bonne partie de l'hiver et du printemps, avec le compteur coupé.
+## 6. Courbe d'apprentissage
 
-### Étape 3 : des variables qui décrivent l'occupation
-
-Les variables d'origine comptent les jours à exactement zéro. Le souci, c'est qu'une RS dont le compteur reste allumé n'a presque jamais de jour à zéro : le frigo et la box tournent toujours. J'ai donc défini un jour vide comme un jour où la consommation moyenne reste sous deux fois le talon du logement (le talon étant le 5e centile de ses demi-heures non nulles), ou à zéro. À partir de là :
-
-| Variable | Ce qu'elle mesure |
-|---|---|
-| `part_jours_vides` | part des jours vides sur l'année |
-| `plus_longue_absence` | plus longue suite de jours vides |
-| `nb_sejours` | nombre de séjours (périodes occupées séparées par des jours vides) |
-| `ecart_weekend` | le logement est-il plus souvent occupé le week-end ? |
-| `ecart_vacances` | plus souvent occupé pendant les vacances scolaires ? |
-| `ecart_ete_hiver` | plus souvent occupé l'été que l'hiver ? |
-
-J'y ajoute la consommation moyenne et l'écart hiver/été du projet de départ.
-
-### Étape 4 : comparer les méthodes sur le banc d'essai
-
-J'ai comparé les méthodes sans étiquettes (comme dans le projet de départ) et les méthodes avec étiquettes, évaluées en validation croisée pour qu'un logement ne soit jamais noté par un modèle qui l'a vu pendant l'entraînement.
-
-| Méthode | Précision | Rappel | F1 |
-|---|---|---|---|
-| K-Means, variables d'origine (projet de départ) | 0,69 ± 0,29 | 0,19 ± 0,03 | 0,30 ± 0,06 |
-| Mélange gaussien, variables d'origine | 0,49 ± 0,17 | 0,22 ± 0,06 | 0,31 ± 0,09 |
-| Règle "plus de 7 % de jours à zéro" | 0,46 ± 0,16 | 0,19 ± 0,03 | 0,27 ± 0,06 |
-| K-Means, variables d'occupation | 0,91 ± 0,10 | 0,57 ± 0,10 | 0,70 ± 0,10 |
-| Random Forest, variables d'origine | 0,77 ± 0,04 | 0,88 ± 0,04 | 0,82 ± 0,01 |
-| Random Forest, variables d'occupation | 0,85 ± 0,07 | 0,89 ± 0,07 | 0,87 ± 0,05 |
-| Réseau de neurones, variables d'occupation | 0,90 ± 0,07 | 0,84 ± 0,08 | 0,86 ± 0,08 |
-
-La précision, c'est la part des logements classés RS qui en sont vraiment. Le rappel, c'est la part des vraies RS qu'on a retrouvées. Le F1 combine les deux. Le tableau complet, avec l'aire sous la courbe précision rappel, est dans [reports/resultats.md](reports/resultats.md).
-
-![F1 de chaque méthode sur les 5 bancs d'essai](docs/img/banc_f1.png)
-
-Le détail par type de logement montre pourquoi le K-Means de départ plafonne :
-
-![Part de logements classés RS selon leur profil](docs/img/detail_profils.png)
-
-Il ne trouve que les RS dont le compteur est coupé, et il classe aussi en RS 14 % des RP avec une longue absence, celles qui ont coupé le compteur en partant. Toutes les RS qui gardent le compteur allumé lui échappent. Avec les variables d'occupation, le K-Means en retrouve à peu près la moitié, et le Random Forest presque toutes. Les RS presque principales (occupées environ les trois quarts de l'année) restent invisibles pour tout le monde, ce qui est logique : à ce stade, elles ressemblent vraiment à des RP.
-
-### Étape 5 : combien d'étiquettes faut-il ?
-
-Les méthodes avec étiquettes sont meilleures, mais dans la vraie vie il faut payer quelqu'un pour vérifier les logements un par un. J'ai donc regardé combien de logements étiquetés il faut pour entraîner le Random Forest.
+Random Forest sur variables d'occupation, entraîné sur des sous-échantillons stratifiés de 20 à 320 logements (20 répétitions), évalué sur le reste du banc.
 
 ![F1 selon le nombre de logements étiquetés](docs/img/apprentissage.png)
 
-Avec 40 logements étiquetés (dont seulement 3 RS), on arrive déjà au niveau du K-Means sur les variables d'occupation. Vers 80 logements, la courbe se stabilise autour de 0,80. Une petite campagne de vérification suffirait donc à gagner beaucoup.
+Avec 40 étiquettes (3 RS), on atteint le niveau du K-Means sur variables d'occupation ; le F1 plafonne vers 0,80 à partir de 80 étiquettes.
 
-### Étape 6 : retour sur les vraies courbes
+## 7. Scoring des vraies courbes
 
-Sur les 500 logements du jeu Enedis, j'ai appliqué trois méthodes : le K-Means de départ (32 RS), le K-Means sur les variables d'occupation (40 RS), et un Random Forest entraîné sur les bancs d'essai (13 RS). Pour ce dernier, chaque logement est noté par un modèle qui ne l'a jamais vu, ni tel quel ni transformé en RS.
+Le Random Forest est entraîné sur les 5 bancs concaténés (environ 2 000 lignes) en cross-fitting : la réserve est découpée en 5 plis, et chaque logement est noté par un modèle qui ne l'a jamais vu, ni tel quel ni transformé en RS. Les logements hors réserve reçoivent la moyenne des 5 modèles. Trois méthodes votent ensuite :
 
-| Nombre de méthodes qui disent RS | Logements |
+| Votes RS (sur 3) | Logements |
 |---|---|
 | 3 | 9 |
 | 2 | 17 |
 | 1 | 24 |
 | 0 | 450 |
 
-Les 26 logements qui ont au moins deux votes sont dans [reports/rs_probables.csv](reports/rs_probables.csv). Je ne peux pas dire combien sont vraiment des RS, puisque les données sont fictives et sans étiquettes, mais ce sont ceux sur lesquels je parierais en premier.
+K-Means activité : 32 RS ; K-Means occupation : 40 ; modèle supervisé : 13. Les 26 logements avec au moins deux votes sont exportés dans [reports/rs_probables.csv](reports/rs_probables.csv).
 
-### Étape 7 : la prévision, avec des points de comparaison
+## 8. Prévision de la consommation à J+1
 
-J'ai gardé la prévision du projet de départ (consommation totale du lendemain pour chaque logement) et je l'ai comparée à trois méthodes naïves. Le découpage est chronologique : on apprend sur le début de l'année et on teste sur les 20 % de jours restants (du 19 août au 29 octobre 2024), pour ne jamais utiliser le futur.
+Jeu de prévision par logement et par jour. Variables de base : lags J-1 à J-7, jour de semaine, mois, week-end. Variables enrichies : variables de base, moyennes glissantes 7 et 28 jours, écart type 7 jours, jours fériés, vacances scolaires, indicateur RS. Découpage chronologique 80 / 20 (test du 19 août au 29 octobre 2024) pour éviter toute fuite temporelle.
 
-| Modèle | Erreur absolue moyenne (kWh/jour) | R² | Gain par rapport à la veille |
-|---|---|---|---|
-| Même jour la semaine d'avant | 3,61 | 0,39 | moins 45 % |
-| Moyenne des 7 derniers jours | 2,60 | 0,67 | moins 4 % |
-| Consommation de la veille | 2,50 | 0,68 | référence |
-| Régression linéaire (projet de départ) | 2,36 | 0,74 | 5,7 % |
-| Random Forest (projet de départ) | 2,33 | 0,74 | 6,8 % |
-| Gradient boosting avec variables en plus | 2,30 | 0,75 | 8,1 % |
+| Modèle | MAE (kWh/j) | RMSE | R² | Gain vs J-1 |
+|---|---|---|---|---|
+| Naïf J-7 | 3,61 | 5,24 | 0,39 | moins 45 % |
+| Naïf moyenne 7 jours | 2,60 | 3,84 | 0,67 | moins 4 % |
+| Naïf J-1 | 2,50 | 3,77 | 0,68 | référence |
+| Régression linéaire, variables de base | 2,36 | 3,43 | 0,74 | 5,7 % |
+| Random Forest, variables de base | 2,33 | 3,42 | 0,74 | 6,8 % |
+| HistGradientBoosting, variables enrichies | 2,30 | 3,36 | 0,75 | 8,1 % |
 
-![Erreur de chaque méthode de prévision](docs/img/prevision.png)
+![MAE des modèles de prévision](docs/img/prevision.png)
 
-Les modèles du projet de départ battent bien la veille, mais de peu. Le gradient boosting, avec des moyennes glissantes, les jours fériés, les vacances scolaires et l'étiquette RS en plus, gagne encore un peu.
+## 9. Génération de courbes journalières
 
-### Étape 8 : mieux générer, et surtout mieux évaluer
+Deux générateurs (`rsrp/generation.py`). Baseline : profil moyen du groupe et de la saison, plus un bruit gaussien de même écart type par demi-heure, lissé par moyenne mobile sur 5 pas. Générateur principal : transformation `log1p`, ACP à 10 composantes, mélange gaussien à covariance pleine dont le nombre de composantes est choisi par BIC (jusqu'à 6), échantillonnage, puis ajout d'un résidu d'ACP tiré dans les vraies journées pour garder les pics haute fréquence.
 
-Pour la génération, j'ai d'abord ajouté de vraies mesures de qualité :
+Métriques : erreur sur le profil moyen, erreur sur l'écart type par demi-heure, distance de Wasserstein sur les totaux journaliers, part de jours vides, et AUC d'un discriminateur Random Forest (5 plis) entraîné à séparer vraies et fausses journées (0,5 = indiscernable).
 
-| Mesure | Question posée |
-|---|---|
-| Erreur sur l'écart type par demi-heure | Les journées générées varient-elles autant que les vraies ? |
-| Distance de Wasserstein sur le total du jour | La répartition des totaux journaliers est-elle la même ? |
-| Part de jours vides | Le générateur produit-il des jours où il n'y a personne ? |
-| AUC d'un discriminateur | Un Random Forest arrive-t-il à distinguer les vraies journées des fausses ? 0,5 veut dire indiscernable, 1 veut dire facile. |
-
-Puis j'ai écrit un nouveau générateur : je passe les journées en logarithme, je les résume avec une ACP à 10 composantes, je modélise ces composantes avec un mélange gaussien, et j'ajoute à chaque journée générée le résidu d'une vraie journée tirée au hasard pour garder les petits pics.
-
-| Groupe | Générateur | Erreur écart type | Wasserstein | Jours vides (vrai / généré) | AUC discriminateur |
+| Groupe | Générateur | Erreur écart type | Wasserstein | Jours vides réel / généré | AUC discriminateur |
 |---|---|---|---|---|---|
-| RP hiver | départ | 0,262 | 9,58 | 5,4 % / 0 % | 0,997 |
-| RP hiver | nouveau | 0,022 | 1,16 | 5,4 % / 4,6 % | 0,972 |
-| RS hiver | départ | 0,264 | 11,27 | 38,5 % / 0 % | 0,998 |
-| RS hiver | nouveau | 0,037 | 0,92 | 38,5 % / 28,0 % | 0,976 |
+| RP hiver | profil moyen + bruit | 0,262 | 9,58 | 5,4 % / 0 % | 0,997 |
+| RP hiver | ACP + GMM | 0,022 | 1,16 | 5,4 % / 4,6 % | 0,972 |
+| RS hiver | profil moyen + bruit | 0,264 | 11,27 | 38,5 % / 0 % | 0,998 |
+| RS hiver | ACP + GMM | 0,037 | 0,92 | 38,5 % / 28,0 % | 0,976 |
 
 ![Journées générées pour les RS en hiver](docs/img/generation_rs_hiver.png)
 
-Le générateur de départ ne produit jamais de jour vide, alors que plus d'un jour d'hiver sur trois est vide chez les RS. Le nouveau est beaucoup plus proche, mais le discriminateur arrive encore à faire la différence (AUC de 0,97). C'est mieux, mais on reste loin de journées impossibles à distinguer des vraies.
+La baseline a une erreur quasi nulle sur le profil moyen mais ne produit aucun jour vide. ACP + GMM reproduit beaucoup mieux la dispersion et les absences, sans être indiscernable (AUC 0,97).
 
-### Étape 9 : le tableau de bord
+## 10. Industrialisation
 
-Le tableau de bord Streamlit a été réécrit autour du package. Il lit le jeu Enedis, un CSV importé, ou des courbes simulées. Il a quatre onglets : une vue d'ensemble, la fiche d'un logement (carte jour par demi-heure et jours vides), la détection avec les deux K-Means, et les résultats complets du projet.
+| Élément | Détail |
+|---|---|
+| Package | `rsrp`, un module par étape, sans dépendance aux notebooks |
+| Ligne de commande | `python -m rsrp telecharger`, `analyser` (pipeline complet, environ 3 min), `simuler` |
+| Rapport | `reports/resultats.md`, `resultats.json`, `rs_probables.csv` et 10 figures Matplotlib régénérés à chaque analyse |
+| Simulateur | courbes entièrement synthétiques avec vérité connue, pour les tests et une démo hors ligne |
+| Tableau de bord | Streamlit avec cache, source au choix (jeu Enedis, CSV importé, simulation), carte jour × demi-heure par logement, comparaison des détections |
+| Tests | 28 tests pytest : unitaires, pipeline de bout en bout sur simulation, application Streamlit via `AppTest` |
+| CI | GitHub Actions : Ruff (lint et format) puis pytest, sans téléchargement du dataset |
 
-## Ce que j'en retiens
+## Résultats clés
 
-1. Sans étiquettes, le nombre de résidences secondaires trouvé dépend surtout de la méthode choisie. Le 31 du projet de départ n'était qu'une réponse possible parmi d'autres.
-2. Le K-Means de départ trouve uniquement les logements dont le compteur est coupé (F1 de 0,30 sur le banc d'essai). Il confond aussi ces RS avec des RP qui ont coupé le courant pendant une longue absence.
-3. En décrivant mieux l'occupation (jours sous le talon au lieu de jours à zéro), le même K-Means passe à un F1 de 0,70 avec une précision de 0,91.
-4. Avec 80 logements étiquetés, un Random Forest atteint environ 0,80, et 0,87 quand il apprend sur tout le banc. Avec des étiquettes, même les variables d'origine marchent bien (0,82). Ce qui manquait surtout, c'était des étiquettes, plus que des variables.
-5. En prévision, les modèles battent la méthode naïve de 6 à 8 % seulement. La consommation de la veille est déjà une très bonne prévision.
-6. Une mesure qui ne peut pas échouer, comme l'erreur sur le profil moyen, ne dit rien sur la qualité. Il faut la comparer à une référence naïve, ou utiliser un test qui peut répondre non.
+| Question | Résultat |
+|---|---|
+| Nombre de RS sans étiquette | de 32 à 84 selon la méthode, noyau stable de 18 |
+| F1 du K-Means, variables d'activité | 0,30 |
+| F1 du K-Means, variables d'occupation | 0,70 (précision 0,91) |
+| Meilleur F1 supervisé | 0,87 (Random Forest, PR-AUC 0,94) |
+| Étiquettes nécessaires | environ 80 logements pour un F1 de 0,80 |
+| Gain de prévision vs J-1 | 8,1 % avec HistGradientBoosting |
+| Génération ACP + GMM vs baseline | Wasserstein divisé par 8 à 12, AUC discriminateur 0,97 |
 
 ## Limites
 
-Le banc d'essai repose sur mes propres hypothèses sur ce que consomme un logement vide. Comme les variables d'occupation partent de la même idée de talon, le banc les avantage forcément un peu. Les scores sont donc à lire comme une comparaison entre méthodes, pas comme la performance qu'on aurait sur de vraies résidences secondaires.
-
-Les données sont générées par un GAN et ne couvrent qu'une année et un seul profil de clients. Il n'y a pas de météo, alors qu'elle explique une bonne partie de la consommation l'hiver. Les RS presque principales ne sont trouvées par aucune méthode.
+Le banc d'essai repose sur un modèle de logement vide que j'ai défini, et les variables d'occupation partent de la même notion de talon : le banc les avantage. Les scores servent à comparer les méthodes, pas à estimer une performance sur de vraies RS. Les données sont issues d'un GAN, sur une seule année et un seul profil tarifaire, sans météo.
 
 ## Organisation du code
 
 ```
 rsrp/
-  telechargement.py   téléchargement du jeu Enedis et vérification de l'empreinte
-  donnees.py          lecture du CSV, passage en tableau logements × jours × demi-heures
-  calendrier.py       jours fériés, vacances scolaires par zone, saisons
-  variables.py        variables d'origine, talon, jours vides, variables d'occupation
-  detection.py        K-Means, mélange gaussien, Ward, règles, modèles supervisés, scores
-  injection.py        banc d'essai : RS cachées dans les vraies courbes
-  simulation.py       courbes entièrement simulées (tests et démo hors ligne)
-  prevision.py        jeu de prévision, découpage chronologique, références naïves
-  generation.py       générateur de départ, nouveau générateur, mesures de qualité
-  evaluation.py       enchaînement de toutes les évaluations
-  rapport.py          tableaux Markdown, JSON et liste des RS probables
-  figures.py          figures du README
+  telechargement.py   téléchargement data-fair et contrôle MD5
+  donnees.py          lecture CSV, tenseur clients × jours × demi-heures
+  calendrier.py       jours fériés, vacances scolaires A/B/C, saisons
+  variables.py        variables d'activité, talon, jours vides, variables d'occupation
+  detection.py        K-Means, GMM, Ward, règles, modèles supervisés, bootstrap, métriques
+  injection.py        banc d'essai semi-synthétique
+  simulation.py       simulateur de courbes avec vérité terrain
+  prevision.py        jeu de prévision, découpage chronologique, baselines, modèles
+  generation.py       baseline profil moyen, générateur ACP + GMM, métriques de qualité
+  evaluation.py       orchestration des évaluations
+  rapport.py          rapport Markdown, JSON, CSV
+  figures.py          figures Matplotlib
   __main__.py         ligne de commande
 app.py                tableau de bord Streamlit
-tests/                tests pytest (28 tests, sans besoin de télécharger les données)
-reports/              résultats de la dernière analyse sur le jeu Enedis
+tests/                tests pytest
+reports/              résultats de la dernière analyse
 docs/img/             figures
 ```
 
-## Lancer le projet
+## Installation et exécution
 
-Il faut Python 3.11 ou plus récent.
-
-1. Installer les dépendances :
+Python 3.11 ou plus récent.
 
 ```bash
 pip install -r requirements.txt
 ```
 
-2. Télécharger le jeu Enedis (50 Mo, décompressé dans `data/`) :
-
 ```bash
 python -m rsrp telecharger
 ```
-
-3. Lancer toute l'analyse. Elle prend environ 3 minutes et réécrit `reports/` et `docs/img/` :
 
 ```bash
 python -m rsrp analyser
 ```
 
-4. Ouvrir le tableau de bord :
-
 ```bash
 streamlit run app.py
 ```
 
-Sans télécharger les données, on peut tout faire tourner sur des courbes simulées :
+Sans le dataset, sur courbes simulées :
 
 ```bash
 python -m rsrp analyser --simulation --rapide
 ```
 
-Et pour les tests :
-
 ```bash
 pytest -q
 ```
 
-## Technologies
-
-| Domaine | Outils |
-|---|---|
-| Langage | Python |
-| Données | pandas, NumPy |
-| Apprentissage automatique | scikit-learn |
-| Statistiques | SciPy |
-| Graphiques | Matplotlib, Plotly |
-| Tableau de bord | Streamlit |
-| Qualité | pytest, Ruff, GitHub Actions |
-
 ## Source des données
 
-Enedis, [Courbes de charge fictives expérimentales] Profil RES2, Plage ]6-9 kVA], open data Enedis, Licence Ouverte / Open Licence version 2.0. Les données ne sont pas incluses dans ce dépôt, la commande `python -m rsrp telecharger` les récupère sur le site d'Enedis.
+Enedis, [Courbes de charge fictives expérimentales] Profil RES2, Plage ]6-9 kVA], open data Enedis, Licence Ouverte / Open Licence version 2.0. Les données ne sont pas incluses dans le dépôt.
