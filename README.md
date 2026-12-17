@@ -24,7 +24,7 @@
 <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&amp;logo=githubactions&amp;logoColor=white">
 </p>
 
-Projet de data science réalisé dans le cadre d'un projet scolaire. Objectif : classer des logements en résidence principale (RP) ou résidence secondaire (RS) à partir de leur seule courbe de charge électrique, sur 500 compteurs Linky de l'open data Enedis au pas de 30 minutes.
+Projet de data science réalisé dans le cadre d'un projet scolaire. L'objectif est de classer des logements en résidence principale (RP) ou résidence secondaire (RS) à partir de leur seule courbe de charge électrique en utilisant un dataset avec le relevé de 500 compteurs.
 
 Le projet couvre toute la chaîne : ingestion des données, feature engineering, clustering et classification supervisée, banc d'essai semi-synthétique avec vérité terrain pour évaluer les méthodes, prévision de la consommation à J+1, génération de courbes synthétiques, et un package Python avec ligne de commande, rapport automatique, tableau de bord Streamlit, tests et intégration continue.
 
