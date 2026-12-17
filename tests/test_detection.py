@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from rsrp import detection
-from rsrp.variables import variables_occupation, variables_origine
+from rsrp.variables import variables_activite, variables_occupation
 
 
 def test_scores():
@@ -14,28 +14,28 @@ def test_scores():
 
 
 def test_methodes_sur_simulation(sim):
-    origine = variables_origine(sim.courbes)
+    activite = variables_activite(sim.courbes)
     occupation = variables_occupation(sim.courbes)
     y = (sim.verite["type"] == "RS").astype(int).to_numpy()
     rs = detection.kmeans_occupation(occupation)
     assert set(np.unique(rs)) <= {0, 1}
     vides = occupation["part_jours_vides"].to_numpy()
     assert vides[rs == 1].mean() > vides[rs == 0].mean()
-    tableau = detection.comparer_methodes(origine, occupation, y)
+    tableau = detection.comparer_methodes(activite, occupation, y)
     assert len(tableau) == 4 + 6
     assert tableau["f1"].between(0, 1).all()
 
 
 def test_circularite(sim):
-    origine = variables_origine(sim.courbes)
-    etiquettes = detection.kmeans_origine(origine)
-    tableau = detection.circularite(origine, etiquettes).set_index("modele")
+    activite = variables_activite(sim.courbes)
+    etiquettes = detection.kmeans_activite(activite)
+    tableau = detection.circularite(activite, etiquettes).set_index("modele")
     assert tableau.loc["Arbre à une seule question", "f1"] > 0.8
 
 
 def test_stabilite(sim):
-    origine = variables_origine(sim.courbes)
-    frequence, tailles = detection.stabilite_bootstrap(origine, n=5)
-    assert frequence.shape == (len(origine),)
+    activite = variables_activite(sim.courbes)
+    frequence, tailles = detection.stabilite_bootstrap(activite, n=5)
+    assert frequence.shape == (len(activite),)
     assert ((frequence >= 0) & (frequence <= 1)).all()
     assert len(tailles) == 5

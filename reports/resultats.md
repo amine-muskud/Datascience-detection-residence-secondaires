@@ -2,7 +2,7 @@
 
 Source des courbes : Enedis open data (RES2-6-9.csv). 500 logements, 364 jours.
 
-## 1. Méthode initiale sur les vraies courbes
+## 1. Clustering sur les vraies courbes
 
 | Méthode | RS trouvées |
 |---|---|
@@ -38,7 +38,7 @@ Silhouette selon le nombre de groupes :
 | 7 | 0.27 |
 | 8 | 0.28 |
 
-Classifieurs entraînés sur les étiquettes K-Means (test circulaire du projet initial) :
+Contrôle de circularité, classifieurs entraînés sur les étiquettes K-Means :
 
 | Modèle | Précision | Rappel | F1 |
 |---|---|---|---|
@@ -53,27 +53,27 @@ Classifieurs entraînés sur les étiquettes K-Means (test circulaire du projet 
 
 | Famille | Méthode | Précision | Rappel | F1 | PR-AUC | RS prédites |
 |---|---|---|---|---|---|---|
-| non supervisée | K-Means, variables d'origine | 0.69 ± 0.29 | 0.19 ± 0.03 | 0.30 ± 0.06 |  | 11 |
-| non supervisée | GMM, variables d'origine | 0.49 ± 0.17 | 0.22 ± 0.06 | 0.31 ± 0.09 |  | 16 |
+| non supervisée | K-Means, variables d'activité | 0.69 ± 0.29 | 0.19 ± 0.03 | 0.30 ± 0.06 |  | 11 |
+| non supervisée | GMM, variables d'activité | 0.49 ± 0.17 | 0.22 ± 0.06 | 0.31 ± 0.09 |  | 16 |
 | non supervisée | Règle 7 % de jours à zéro | 0.46 ± 0.16 | 0.19 ± 0.03 | 0.27 ± 0.06 | 0.25 ± 0.03 | 15 |
 | non supervisée | K-Means, variables d'occupation | 0.91 ± 0.10 | 0.57 ± 0.10 | 0.70 ± 0.10 |  | 21 |
-| supervisée | Régression logistique, variables d'origine | 0.66 ± 0.06 | 0.93 ± 0.04 | 0.77 ± 0.05 | 0.90 ± 0.04 | 47 |
-| supervisée | Random Forest, variables d'origine | 0.77 ± 0.04 | 0.88 ± 0.04 | 0.82 ± 0.01 | 0.89 ± 0.02 | 38 |
-| supervisée | Réseau de neurones, variables d'origine | 0.84 ± 0.06 | 0.82 ± 0.06 | 0.83 ± 0.05 | 0.91 ± 0.01 | 32 |
+| supervisée | Régression logistique, variables d'activité | 0.66 ± 0.06 | 0.93 ± 0.04 | 0.77 ± 0.05 | 0.90 ± 0.04 | 47 |
+| supervisée | Random Forest, variables d'activité | 0.77 ± 0.04 | 0.88 ± 0.04 | 0.82 ± 0.01 | 0.89 ± 0.02 | 38 |
+| supervisée | Réseau de neurones, variables d'activité | 0.84 ± 0.06 | 0.82 ± 0.06 | 0.83 ± 0.05 | 0.91 ± 0.01 | 32 |
 | supervisée | Régression logistique, variables d'occupation | 0.72 ± 0.09 | 0.91 ± 0.06 | 0.80 ± 0.08 | 0.92 ± 0.06 | 42 |
 | supervisée | Random Forest, variables d'occupation | 0.85 ± 0.07 | 0.89 ± 0.07 | 0.87 ± 0.05 | 0.94 ± 0.04 | 35 |
 | supervisée | Réseau de neurones, variables d'occupation | 0.90 ± 0.07 | 0.84 ± 0.08 | 0.86 ± 0.08 | 0.91 ± 0.06 | 31 |
 
 Part de logements classés RS par catégorie (5 bancs cumulés) :
 
-| Catégorie | K-Means, variables d'occupation | K-Means, variables d'origine | Random Forest, variables d'occupation |
+| Catégorie | K-Means, variables d'activité | K-Means, variables d'occupation | Random Forest, variables d'occupation |
 |---|---|---|---|
 | RS, compteur coupé | 1.00 | 1.00 | 0.88 |
-| RS week-ends et vacances | 0.53 | 0.00 | 0.98 |
-| RS l'été | 0.53 | 0.00 | 1.00 |
-| RS en location | 0.46 | 0.00 | 0.96 |
+| RS week-ends et vacances | 0.00 | 0.53 | 0.98 |
+| RS l'été | 0.00 | 0.53 | 1.00 |
+| RS en location | 0.00 | 0.46 | 0.96 |
 | RS presque principale | 0.00 | 0.00 | 0.08 |
-| RP avec longue absence | 0.06 | 0.14 | 0.10 |
+| RP avec longue absence | 0.14 | 0.06 | 0.10 |
 | RP normale | 0.00 | 0.00 | 0.01 |
 
 Courbe d'apprentissage (Random Forest, variables d'occupation) :
@@ -90,7 +90,7 @@ Courbe d'apprentissage (Random Forest, variables d'occupation) :
 
 | Méthode | RS trouvées |
 |---|---|
-| K-Means, variables d'origine | 32 |
+| K-Means, variables d'activité | 32 |
 | K-Means, variables d'occupation | 40 |
 | Modèle entraîné sur le banc | 13 |
 
@@ -110,19 +110,19 @@ Nombre de méthodes qui votent RS :
 | Veille (J-1) | 2.497 | 3.767 | 0.684 | 0.000 | 2.525 | 2.086 |
 | Même jour, semaine d'avant (J-7) | 3.611 | 5.242 | 0.388 | -0.446 | 3.641 | 3.172 |
 | Moyenne des 7 derniers jours | 2.604 | 3.841 | 0.672 | -0.043 | 2.627 | 2.267 |
-| Régression linéaire (projet initial) | 2.355 | 3.429 | 0.738 | 0.057 | 2.372 | 2.107 |
-| Random Forest (projet initial) | 2.326 | 3.417 | 0.740 | 0.068 | 2.349 | 1.997 |
-| Gradient boosting (variables enrichies) | 2.296 | 3.360 | 0.749 | 0.081 | 2.319 | 1.965 |
+| Régression linéaire, variables de base | 2.355 | 3.429 | 0.738 | 0.057 | 2.372 | 2.107 |
+| Random Forest, variables de base | 2.326 | 3.417 | 0.740 | 0.068 | 2.349 | 1.997 |
+| Gradient boosting, variables enrichies | 2.296 | 3.360 | 0.749 | 0.081 | 2.319 | 1.965 |
 
 ## 5. Génération de courbes
 
 | Groupe | Saison | Générateur | MAE profil moyen | MAE écart type | Wasserstein total | Jours vides réels | Jours vides générés | AUC discriminateur |
 |---|---|---|---|---|---|---|---|---|
-| RP | hiver | initial | 0.001 | 0.262 | 9.581 | 0.054 | 0.000 | 0.997 |
-| RP | hiver | melange | 0.007 | 0.022 | 1.164 | 0.054 | 0.046 | 0.972 |
-| RP | ete | initial | 0.003 | 0.166 | 3.436 | 0.056 | 0.000 | 0.998 |
-| RP | ete | melange | 0.009 | 0.045 | 0.678 | 0.056 | 0.024 | 0.977 |
-| RS | hiver | initial | 0.004 | 0.264 | 11.273 | 0.385 | 0.000 | 0.998 |
-| RS | hiver | melange | 0.010 | 0.037 | 0.920 | 0.385 | 0.280 | 0.976 |
-| RS | ete | initial | 0.003 | 0.163 | 4.175 | 0.163 | 0.000 | 0.997 |
-| RS | ete | melange | 0.007 | 0.042 | 0.707 | 0.163 | 0.106 | 0.974 |
+| RP | hiver | profil_moyen | 0.001 | 0.262 | 9.581 | 0.054 | 0.000 | 0.997 |
+| RP | hiver | acp_gmm | 0.007 | 0.022 | 1.164 | 0.054 | 0.046 | 0.972 |
+| RP | ete | profil_moyen | 0.003 | 0.166 | 3.436 | 0.056 | 0.000 | 0.998 |
+| RP | ete | acp_gmm | 0.009 | 0.045 | 0.678 | 0.056 | 0.024 | 0.977 |
+| RS | hiver | profil_moyen | 0.004 | 0.264 | 11.273 | 0.385 | 0.000 | 0.998 |
+| RS | hiver | acp_gmm | 0.010 | 0.037 | 0.920 | 0.385 | 0.280 | 0.976 |
+| RS | ete | profil_moyen | 0.003 | 0.163 | 4.175 | 0.163 | 0.000 | 0.997 |
+| RS | ete | acp_gmm | 0.007 | 0.042 | 0.707 | 0.163 | 0.106 | 0.974 |

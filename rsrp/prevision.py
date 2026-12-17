@@ -11,8 +11,8 @@ from rsrp.donnees import Courbes
 
 N_RETARDS = 7
 RETARDS = [f"lag_{k}" for k in range(1, N_RETARDS + 1)]
-VARIABLES_ORIGINE = RETARDS + ["jour_semaine", "mois", "est_weekend"]
-VARIABLES_ENRICHIES = VARIABLES_ORIGINE + [
+VARIABLES_BASE = RETARDS + ["jour_semaine", "mois", "est_weekend"]
+VARIABLES_ENRICHIES = VARIABLES_BASE + [
     "moyenne_7",
     "moyenne_28",
     "ecart_type_7",
@@ -80,14 +80,14 @@ def evaluer(jeu: pd.DataFrame, graine: int = 42) -> tuple[pd.DataFrame, dict]:
         "Moyenne des 7 derniers jours": test["moyenne_7"].to_numpy(),
     }
     modeles = {
-        "Régression linéaire (projet initial)": (LinearRegression(), VARIABLES_ORIGINE),
-        "Random Forest (projet initial)": (
+        "Régression linéaire, variables de base": (LinearRegression(), VARIABLES_BASE),
+        "Random Forest, variables de base": (
             RandomForestRegressor(
                 n_estimators=100, min_samples_leaf=5, random_state=graine, n_jobs=-1
             ),
-            VARIABLES_ORIGINE,
+            VARIABLES_BASE,
         ),
-        "Gradient boosting (variables enrichies)": (
+        "Gradient boosting, variables enrichies": (
             HistGradientBoostingRegressor(max_iter=300, learning_rate=0.05, random_state=graine),
             VARIABLES_ENRICHIES,
         ),

@@ -10,8 +10,8 @@ def test_series():
     assert variables.nb_debuts(np.array([], bool)) == 0
 
 
-def test_variables_origine(jouet):
-    v = variables.variables_origine(jouet).set_index("id")
+def test_variables_activite(jouet):
+    v = variables.variables_activite(jouet).set_index("id")
     assert v.loc[11, "active_day_rate"] == pytest.approx(0.7)
     assert v.loc[11, "max_gap_days"] == 3
     assert v.loc[11, "n_periodes"] == 2

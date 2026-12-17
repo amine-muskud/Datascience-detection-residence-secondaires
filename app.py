@@ -10,7 +10,7 @@ import streamlit as st
 
 from rsrp import detection, donnees, simulation
 from rsrp.telechargement import NOM_CSV
-from rsrp.variables import jours_vides, variables_occupation, variables_origine
+from rsrp.variables import jours_vides, variables_activite, variables_occupation
 
 RACINE = Path(__file__).parent
 CHEMIN_ENEDIS = RACINE / "data" / NOM_CSV
@@ -45,10 +45,10 @@ def simuler(n: int, graine: int):
 
 @st.cache_data(show_spinner="Calcul des variables et des groupes...")
 def analyser(_courbes: donnees.Courbes, cle: str) -> pd.DataFrame:
-    origine = variables_origine(_courbes)
+    activite = variables_activite(_courbes)
     occupation = variables_occupation(_courbes)
-    tableau = origine.merge(occupation.drop(columns=["conso_moy_kWh", "delta_hiver_ete"]), on="id")
-    tableau["kmeans_origine"] = detection.kmeans_origine(origine)
+    tableau = activite.merge(occupation.drop(columns=["conso_moy_kWh", "delta_hiver_ete"]), on="id")
+    tableau["kmeans_activite"] = detection.kmeans_activite(activite)
     tableau["kmeans_occupation"] = detection.kmeans_occupation(occupation)
     return tableau
 
@@ -84,7 +84,7 @@ def vue_ensemble(courbes: donnees.Courbes, tableau: pd.DataFrame) -> None:
     colonnes[0].metric("Logements", courbes.n_clients)
     colonnes[1].metric("Jours", len(courbes.jours))
     colonnes[2].metric("kWh par jour en moyenne", f"{np.nanmean(journalier):.1f}")
-    colonnes[3].metric("RS selon K-Means initial", int(tableau["kmeans_origine"].sum()))
+    colonnes[3].metric("RS selon K-Means activité", int(tableau["kmeans_activite"].sum()))
     colonnes[4].metric("RS selon K-Means occupation", int(tableau["kmeans_occupation"].sum()))
     serie = pd.DataFrame({"jour": courbes.jours, "kWh": np.nanmean(journalier, axis=0)})
     fig = px.line(serie, x="jour", y="kWh", title="Consommation moyenne d'un logement par jour")
@@ -100,7 +100,7 @@ def un_logement(courbes: donnees.Courbes, tableau: pd.DataFrame) -> None:
     colonnes = st.columns(4)
     colonnes[0].metric("Jours vides", f"{ligne['part_jours_vides']:.0%}")
     colonnes[1].metric("Plus longue absence", f"{int(ligne['plus_longue_absence'])} j")
-    colonnes[2].metric("K-Means initial", "RS" if ligne["kmeans_origine"] else "RP")
+    colonnes[2].metric("K-Means activité", "RS" if ligne["kmeans_activite"] else "RP")
     colonnes[3].metric("K-Means occupation", "RS" if ligne["kmeans_occupation"] else "RP")
     carte = px.imshow(
         courbes.kwh[i] * 2,
@@ -135,11 +135,11 @@ def onglet_detection(tableau: pd.DataFrame, verite) -> None:
     vue = tableau.assign(
         groupe=np.select(
             [
-                (tableau["kmeans_origine"] == 1) & (tableau["kmeans_occupation"] == 1),
+                (tableau["kmeans_activite"] == 1) & (tableau["kmeans_occupation"] == 1),
                 tableau["kmeans_occupation"] == 1,
-                tableau["kmeans_origine"] == 1,
+                tableau["kmeans_activite"] == 1,
             ],
-            ["RS pour les deux", "RS pour K-Means occupation", "RS pour K-Means initial"],
+            ["RS pour les deux", "RS pour K-Means occupation", "RS pour K-Means activité"],
             "RP pour les deux",
         )
     )
@@ -156,7 +156,7 @@ def onglet_detection(tableau: pd.DataFrame, verite) -> None:
         color_discrete_map={
             "RS pour les deux": ORANGE,
             "RS pour K-Means occupation": BLEU,
-            "RS pour K-Means initial": "#00b894",
+            "RS pour K-Means activité": "#00b894",
             "RP pour les deux": GRIS,
         },
     )
@@ -166,7 +166,7 @@ def onglet_detection(tableau: pd.DataFrame, verite) -> None:
         lignes = [
             {"méthode": nom, **detection.scores(y, tableau[col])}
             for nom, col in [
-                ("K-Means initial", "kmeans_origine"),
+                ("K-Means activité", "kmeans_activite"),
                 ("K-Means occupation", "kmeans_occupation"),
             ]
         ]

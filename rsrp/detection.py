@@ -21,7 +21,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
-from rsrp.variables import VARIABLES_OCCUPATION, VARIABLES_ORIGINE
+from rsrp.variables import VARIABLES_ACTIVITE, VARIABLES_OCCUPATION
 
 
 def _normaliser(df: pd.DataFrame, colonnes) -> np.ndarray:
@@ -34,20 +34,20 @@ def _groupe_rs(groupes: np.ndarray, indicateur: pd.Series, plus_petit: bool) -> 
     return (groupes == choisi).astype(int)
 
 
-def kmeans_origine(variables: pd.DataFrame, graine: int = 42) -> np.ndarray:
-    X = _normaliser(variables, VARIABLES_ORIGINE)
+def kmeans_activite(variables: pd.DataFrame, graine: int = 42) -> np.ndarray:
+    X = _normaliser(variables, VARIABLES_ACTIVITE)
     groupes = KMeans(2, random_state=graine, n_init=20).fit_predict(X)
     return _groupe_rs(groupes, variables["active_day_rate"], plus_petit=True)
 
 
-def gmm_origine(variables: pd.DataFrame, graine: int = 0) -> np.ndarray:
-    X = _normaliser(variables, VARIABLES_ORIGINE)
+def gmm_activite(variables: pd.DataFrame, graine: int = 0) -> np.ndarray:
+    X = _normaliser(variables, VARIABLES_ACTIVITE)
     groupes = GaussianMixture(2, random_state=graine, n_init=5).fit_predict(X)
     return _groupe_rs(groupes, variables["active_day_rate"], plus_petit=True)
 
 
-def ward_origine(variables: pd.DataFrame) -> np.ndarray:
-    X = _normaliser(variables, VARIABLES_ORIGINE)
+def ward_activite(variables: pd.DataFrame) -> np.ndarray:
+    X = _normaliser(variables, VARIABLES_ACTIVITE)
     groupes = AgglomerativeClustering(2).fit_predict(X)
     return _groupe_rs(groupes, variables["active_day_rate"], plus_petit=True)
 
@@ -101,18 +101,18 @@ def predictions_croisees(modele, X, y, graine: int = 0) -> np.ndarray:
     return cross_val_predict(modele, X, y, cv=cv, method="predict_proba")[:, 1]
 
 
-def comparer_methodes(origine: pd.DataFrame, occupation: pd.DataFrame, y) -> pd.DataFrame:
+def comparer_methodes(activite: pd.DataFrame, occupation: pd.DataFrame, y) -> pd.DataFrame:
     lignes = []
     non_supervise = {
-        "K-Means, variables d'origine": (kmeans_origine(origine), None),
-        "GMM, variables d'origine": (gmm_origine(origine), None),
-        "Règle 7 % de jours à zéro": (regle_jours_nuls(origine), 1 - origine["active_day_rate"]),
+        "K-Means, variables d'activité": (kmeans_activite(activite), None),
+        "GMM, variables d'activité": (gmm_activite(activite), None),
+        "Règle 7 % de jours à zéro": (regle_jours_nuls(activite), 1 - activite["active_day_rate"]),
         "K-Means, variables d'occupation": (kmeans_occupation(occupation), None),
     }
     for nom, (pred, score) in non_supervise.items():
         lignes.append({"methode": nom, "famille": "non supervisée", **scores(y, pred, score)})
     for jeu, df, colonnes in [
-        ("origine", origine, VARIABLES_ORIGINE),
+        ("activité", activite, VARIABLES_ACTIVITE),
         ("occupation", occupation, VARIABLES_OCCUPATION),
     ]:
         X = df[colonnes].fillna(0).to_numpy(dtype=float)
@@ -179,7 +179,7 @@ def stabilite_bootstrap(
     variables: pd.DataFrame, n: int = 200, graine: int = 0
 ) -> tuple[np.ndarray, np.ndarray]:
     rng = np.random.default_rng(graine)
-    X = _normaliser(variables, VARIABLES_ORIGINE)
+    X = _normaliser(variables, VARIABLES_ACTIVITE)
     actif = variables["active_day_rate"].to_numpy()
     compte = np.zeros(len(variables))
     tailles = np.zeros(n, dtype=int)
@@ -195,9 +195,9 @@ def stabilite_bootstrap(
 
 def accord_methodes(variables: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     methodes = {
-        "K-Means": kmeans_origine(variables),
-        "GMM": gmm_origine(variables),
-        "Ward": ward_origine(variables),
+        "K-Means": kmeans_activite(variables),
+        "GMM": gmm_activite(variables),
+        "Ward": ward_activite(variables),
         "Règle 7 %": regle_jours_nuls(variables),
     }
     effectifs = pd.DataFrame(
@@ -213,7 +213,7 @@ def accord_methodes(variables: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame
 
 
 def silhouettes(variables: pd.DataFrame, ks=range(2, 9)) -> pd.DataFrame:
-    X = _normaliser(variables, VARIABLES_ORIGINE)
+    X = _normaliser(variables, VARIABLES_ACTIVITE)
     lignes = []
     for k in ks:
         km = KMeans(k, random_state=42, n_init=10).fit(X)
@@ -224,7 +224,7 @@ def silhouettes(variables: pd.DataFrame, ks=range(2, 9)) -> pd.DataFrame:
 
 
 def circularite(variables: pd.DataFrame, etiquettes: np.ndarray) -> pd.DataFrame:
-    X = variables[VARIABLES_ORIGINE].fillna(0).to_numpy(dtype=float)
+    X = variables[VARIABLES_ACTIVITE].fillna(0).to_numpy(dtype=float)
     modeles = dict(modeles_supervises())
     modeles["Arbre à une seule question"] = DecisionTreeClassifier(max_depth=1, random_state=0)
     lignes = []

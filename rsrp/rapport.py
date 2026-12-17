@@ -86,7 +86,7 @@ def figures_toutes(resultats: dict, courbes: Courbes, dossier) -> list[Path]:
     f1 = resume.set_index("methode")["f1_moy"]
     references = {
         "K-Means occupation, sans étiquette": f1["K-Means, variables d'occupation"],
-        "K-Means initial": f1["K-Means, variables d'origine"],
+        "K-Means, variables d'activité": f1["K-Means, variables d'activité"],
     }
     chemins.append(figures.apprentissage(resultats["apprentissage"], references, dossier))
     chemins.append(figures.prevision(resultats["prevision"], dossier))
@@ -104,7 +104,7 @@ def ecrire(resultats: dict, dossier, source: str) -> list[Path]:
     analyse = resultats["analyse"]
     synthese = resultats["synthese"]
     stabilite = evaluation.resume_stabilite(
-        analyse["stabilite"], analyse["tailles_bootstrap"], analyse["kmeans_origine"]
+        analyse["stabilite"], analyse["tailles_bootstrap"], analyse["kmeans_activite"]
     )
     resume = _plus_ou_moins(resultats["resume_benchmark"])
     banc = resultats["bancs"][0]
@@ -117,7 +117,7 @@ def ecrire(resultats: dict, dossier, source: str) -> list[Path]:
         "# Résultats",
         f"Source des courbes : {source}. "
         f"{len(synthese)} logements, {len(resultats['courbes'].jours)} jours.",
-        "## 1. Méthode initiale sur les vraies courbes",
+        "## 1. Clustering sur les vraies courbes",
         _tableau(analyse["effectifs"], {"methode": "Méthode", "rs_trouvees": "RS trouvées"}),
         "Accord entre méthodes (indice de Rand ajusté, 1 = mêmes groupes) :",
         _tableau(
@@ -139,7 +139,7 @@ def ecrire(resultats: dict, dossier, source: str) -> list[Path]:
         ),
         "Silhouette selon le nombre de groupes :",
         _tableau(analyse["silhouettes"], {"k": "k", "silhouette": "Silhouette"}),
-        "Classifieurs entraînés sur les étiquettes K-Means (test circulaire du projet initial) :",
+        "Contrôle de circularité, classifieurs entraînés sur les étiquettes K-Means :",
         _tableau(
             analyse["circularite"],
             {"modele": "Modèle", "precision": "Précision", "rappel": "Rappel", "f1": "F1"},
@@ -174,12 +174,12 @@ def ecrire(resultats: dict, dossier, source: str) -> list[Path]:
             pd.DataFrame(
                 {
                     "methode": [
-                        "K-Means, variables d'origine",
+                        "K-Means, variables d'activité",
                         "K-Means, variables d'occupation",
                         "Modèle entraîné sur le banc",
                     ],
                     "rs": [
-                        int(synthese["kmeans_origine"].sum()),
+                        int(synthese["kmeans_activite"].sum()),
                         int(synthese["kmeans_occupation"].sum()),
                         int(synthese["modele_supervise"].sum()),
                     ],
@@ -232,7 +232,7 @@ def ecrire(resultats: dict, dossier, source: str) -> list[Path]:
         "benchmark": resultats["resume_benchmark"].to_dict(orient="records"),
         "apprentissage": courbe.reset_index().to_dict(orient="records"),
         "vrais_logements": {
-            "kmeans_origine": int(synthese["kmeans_origine"].sum()),
+            "kmeans_activite": int(synthese["kmeans_activite"].sum()),
             "kmeans_occupation": int(synthese["kmeans_occupation"].sum()),
             "modele_supervise": int(synthese["modele_supervise"].sum()),
             "votes": {int(k): int(v) for k, v in votes.items()},
@@ -249,7 +249,7 @@ def ecrire(resultats: dict, dossier, source: str) -> list[Path]:
         "id",
         "votes",
         "proba_rs",
-        "kmeans_origine",
+        "kmeans_activite",
         "kmeans_occupation",
         "modele_supervise",
         "stabilite_kmeans",

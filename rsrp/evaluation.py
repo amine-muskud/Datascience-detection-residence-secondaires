@@ -8,7 +8,7 @@ from sklearn.ensemble import RandomForestClassifier
 
 from rsrp import detection, generation, injection, prevision
 from rsrp.donnees import Courbes
-from rsrp.variables import VARIABLES_OCCUPATION, variables_occupation, variables_origine
+from rsrp.variables import VARIABLES_OCCUPATION, variables_activite, variables_occupation
 
 GRAINES = (0, 1, 2, 3, 4)
 SEUIL_PROBA = 0.5
@@ -19,21 +19,21 @@ def _journal(message: str, debut: float) -> None:
 
 
 def analyse_reelle(courbes: Courbes, n_bootstrap: int = 200) -> dict:
-    origine = variables_origine(courbes)
+    activite = variables_activite(courbes)
     occupation = variables_occupation(courbes)
-    kmeans = detection.kmeans_origine(origine)
-    effectifs, ari = detection.accord_methodes(origine)
-    stabilite, tailles = detection.stabilite_bootstrap(origine, n=n_bootstrap)
+    kmeans = detection.kmeans_activite(activite)
+    effectifs, ari = detection.accord_methodes(activite)
+    stabilite, tailles = detection.stabilite_bootstrap(activite, n=n_bootstrap)
     return {
-        "origine": origine,
+        "activite": activite,
         "occupation": occupation,
-        "kmeans_origine": kmeans,
+        "kmeans_activite": kmeans,
         "effectifs": effectifs,
         "ari": ari,
         "stabilite": stabilite,
         "tailles_bootstrap": tailles,
-        "silhouettes": detection.silhouettes(origine),
-        "circularite": detection.circularite(origine, kmeans),
+        "silhouettes": detection.silhouettes(activite),
+        "circularite": detection.circularite(activite, kmeans),
     }
 
 
@@ -60,7 +60,7 @@ def bancs(courbes: Courbes, graines=GRAINES) -> list[dict]:
             {
                 "graine": graine,
                 "banc": banc,
-                "origine": variables_origine(banc.courbes),
+                "activite": variables_activite(banc.courbes),
                 "occupation": variables_occupation(banc.courbes),
                 "y": (banc.verite["type"] == "RS").astype(int).to_numpy(),
             }
@@ -71,7 +71,7 @@ def bancs(courbes: Courbes, graines=GRAINES) -> list[dict]:
 def benchmark(liste_bancs: list[dict]) -> pd.DataFrame:
     resultats = []
     for b in liste_bancs:
-        r = detection.comparer_methodes(b["origine"], b["occupation"], b["y"])
+        r = detection.comparer_methodes(b["activite"], b["occupation"], b["y"])
         resultats.append(r.assign(graine=b["graine"]))
     return pd.concat(resultats, ignore_index=True)
 
@@ -89,7 +89,7 @@ def detail_profils(b: dict) -> pd.DataFrame:
     modele = detection.modeles_supervises()["Random Forest"]
     proba = detection.predictions_croisees(modele, X, b["y"])
     methodes = {
-        "K-Means, variables d'origine": detection.kmeans_origine(b["origine"]),
+        "K-Means, variables d'activité": detection.kmeans_activite(b["activite"]),
         "K-Means, variables d'occupation": detection.kmeans_occupation(b["occupation"]),
         "Random Forest, variables d'occupation": (proba >= SEUIL_PROBA).astype(int),
     }
@@ -154,17 +154,17 @@ def score_reel(
 def synthese_reelle(analyse: dict, proba: np.ndarray) -> pd.DataFrame:
     df = pd.DataFrame(
         {
-            "id": analyse["origine"]["id"],
-            "kmeans_origine": analyse["kmeans_origine"],
+            "id": analyse["activite"]["id"],
+            "kmeans_activite": analyse["kmeans_activite"],
             "kmeans_occupation": detection.kmeans_occupation(analyse["occupation"]),
             "proba_rs": proba,
             "stabilite_kmeans": analyse["stabilite"],
             "part_jours_vides": analyse["occupation"]["part_jours_vides"],
-            "active_day_rate": analyse["origine"]["active_day_rate"],
+            "active_day_rate": analyse["activite"]["active_day_rate"],
         }
     )
     df["modele_supervise"] = (df["proba_rs"] >= SEUIL_PROBA).astype(int)
-    df["votes"] = df[["kmeans_origine", "kmeans_occupation", "modele_supervise"]].sum(axis=1)
+    df["votes"] = df[["kmeans_activite", "kmeans_occupation", "modele_supervise"]].sum(axis=1)
     return df
 
 
@@ -182,8 +182,8 @@ def generation_reelle(courbes: Courbes, residence_secondaire: np.ndarray, graine
             if len(reels) < 50:
                 continue
             generateurs = {
-                "initial": generation.GenerateurInitial(),
-                "melange": generation.GenerateurMelange(),
+                "profil_moyen": generation.GenerateurProfilMoyen(),
+                "acp_gmm": generation.GenerateurMelange(),
             }
             for nom, gen in generateurs.items():
                 faux = gen.fit(reels).sample(len(reels), graine=graine)
@@ -208,9 +208,9 @@ def tout(courbes: Courbes, graines=GRAINES, n_bootstrap: int = 200, rapide: bool
     proba = score_reel(courbes, analyse["occupation"], liste)
     synthese = synthese_reelle(analyse, proba)
     _journal("score des vraies courbes terminé", debut)
-    prev, details_prev = prevision_reelle(courbes, analyse["kmeans_origine"])
+    prev, details_prev = prevision_reelle(courbes, analyse["kmeans_activite"])
     _journal("prévision terminée", debut)
-    gen, exemples = generation_reelle(courbes, analyse["kmeans_origine"])
+    gen, exemples = generation_reelle(courbes, analyse["kmeans_activite"])
     _journal("génération terminée", debut)
     return {
         "courbes": courbes,

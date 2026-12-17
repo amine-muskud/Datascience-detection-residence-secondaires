@@ -7,7 +7,7 @@ import pandas as pd
 
 from rsrp.donnees import PAS_PAR_JOUR, Courbes
 from rsrp.simulation import PROFILS_RS, _occupation_par_pas, _occupation_rp, _occupation_rs
-from rsrp.variables import variables_origine
+from rsrp.variables import variables_activite
 
 PROFILS_RP_DIFFICILES = {"longue_absence": 0.6, "emmenagement": 0.4}
 MOIS_CHAUFFAGE = {11: 0.6, 12: 1.0, 1: 1.0, 2: 1.0, 3: 0.6}
@@ -70,8 +70,8 @@ def construire(
     part_rp_difficiles: float = 0.07,
 ) -> Banc:
     rng = np.random.default_rng(graine)
-    origine = variables_origine(courbes)
-    reserve = np.where(origine["active_day_rate"].to_numpy() >= 1.0)[0]
+    activite = variables_activite(courbes)
+    reserve = np.where(activite["active_day_rate"].to_numpy() >= 1.0)[0]
     n = len(reserve)
     n_rs = int(round(n * part_rs))
     n_diff = int(round(n * part_rp_difficiles))

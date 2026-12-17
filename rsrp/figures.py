@@ -180,7 +180,7 @@ def carte_courbes(panneaux: list[tuple[str, np.ndarray]], jours, dossier, nom: s
 def methodes_reel(effectifs, n_occupation: int, n_supervise: int, tailles, dossier) -> Path:
     fig, (a, b) = plt.subplots(1, 2, figsize=(11, 3.8), gridspec_kw={"width_ratios": [1.3, 1]})
     libelles = {
-        "K-Means": "K-Means (projet initial)",
+        "K-Means": "K-Means, variables d'activité",
         "GMM": "Mélange gaussien",
         "Ward": "Classification hiérarchique",
         "Règle 7 %": "Règle « plus de 7 % de jours à zéro »",
@@ -249,7 +249,7 @@ def detail_profils(profils, dossier) -> Path:
         "RP normale",
     ]
     methodes = [
-        ("K-Means, variables d'origine", ORANGE, "K-Means, variables d'origine"),
+        ("K-Means, variables d'activité", ORANGE, "K-Means, variables d'activité"),
         ("K-Means, variables d'occupation", VERT, "K-Means, variables d'occupation"),
         ("Random Forest, variables d'occupation", BLEU, "Random Forest, variables d'occupation"),
     ]
@@ -340,8 +340,8 @@ def generation(exemples: dict, groupe: str, saison: str, dossier, n_courbes: int
     rng = np.random.default_rng(0)
     series = [
         ("reel", "Vraies journées", BLEU),
-        ("initial", "Générateur initial", ORANGE),
-        ("melange", "Nouveau générateur", VERT),
+        ("profil_moyen", "Profil moyen + bruit", ORANGE),
+        ("acp_gmm", "ACP + mélange gaussien", VERT),
     ]
     fig = plt.figure(figsize=(11, 6.4))
     grille = fig.add_gridspec(2, 3, height_ratios=[1, 0.9], hspace=0.45)

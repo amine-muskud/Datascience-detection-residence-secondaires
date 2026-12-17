@@ -6,7 +6,7 @@ import pandas as pd
 from rsrp import calendrier
 from rsrp.donnees import Courbes
 
-VARIABLES_ORIGINE = [
+VARIABLES_ACTIVITE = [
     "active_day_rate",
     "max_gap_days",
     "n_periodes",
@@ -49,7 +49,7 @@ def _moyenne_saison(conso: np.ndarray, saisons: np.ndarray, nom: str) -> float:
     return float(np.mean(valeurs)) if len(valeurs) else 0.0
 
 
-def variables_origine(courbes: Courbes) -> pd.DataFrame:
+def variables_activite(courbes: Courbes) -> pd.DataFrame:
     journalier = courbes.journalier()
     saisons = calendrier.saison(courbes.jours)
     lignes = []
@@ -100,7 +100,7 @@ def variables_occupation(courbes: Courbes, seuil: float = SEUIL_VIDE) -> pd.Data
     we = calendrier.weekend(courbes.jours)
     vac = calendrier.vacances(courbes.jours)
     saisons = calendrier.saison(courbes.jours)
-    origine = variables_origine(courbes).set_index("id")
+    activite = variables_activite(courbes).set_index("id")
     lignes = []
     for i, client in enumerate(courbes.ids):
         p = presents[i]
@@ -120,8 +120,8 @@ def variables_occupation(courbes: Courbes, seuil: float = SEUIL_VIDE) -> pd.Data
                 "ecart_weekend": _ecart(occupe, we[p]),
                 "ecart_vacances": _ecart(occupe, vac[p]),
                 "ecart_ete_hiver": ecart_saisons,
-                "conso_moy_kWh": origine.loc[client, "conso_moy_kWh"],
-                "delta_hiver_ete": origine.loc[client, "delta_hiver_ete"],
+                "conso_moy_kWh": activite.loc[client, "conso_moy_kWh"],
+                "delta_hiver_ete": activite.loc[client, "delta_hiver_ete"],
             }
         )
     return pd.DataFrame(lignes)

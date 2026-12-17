@@ -30,7 +30,7 @@
   "benchmark": [
     {
       "famille": "non supervisée",
-      "methode": "K-Means, variables d'origine",
+      "methode": "K-Means, variables d'activité",
       "precision_moy": 0.6868686868686869,
       "rappel_moy": 0.19393939393939394,
       "f1_moy": 0.2955462852630114,
@@ -44,7 +44,7 @@
     },
     {
       "famille": "non supervisée",
-      "methode": "GMM, variables d'origine",
+      "methode": "GMM, variables d'activité",
       "precision_moy": 0.4865047233468286,
       "rappel_moy": 0.22424242424242422,
       "f1_moy": 0.3052314905895469,
@@ -86,7 +86,7 @@
     },
     {
       "famille": "supervisée",
-      "methode": "Régression logistique, variables d'origine",
+      "methode": "Régression logistique, variables d'activité",
       "precision_moy": 0.6577349358715818,
       "rappel_moy": 0.9333333333333333,
       "f1_moy": 0.7712628358930764,
@@ -100,7 +100,7 @@
     },
     {
       "famille": "supervisée",
-      "methode": "Random Forest, variables d'origine",
+      "methode": "Random Forest, variables d'activité",
       "precision_moy": 0.7744123227354935,
       "rappel_moy": 0.8787878787878787,
       "f1_moy": 0.8218080718080719,
@@ -114,7 +114,7 @@
     },
     {
       "famille": "supervisée",
-      "methode": "Réseau de neurones, variables d'origine",
+      "methode": "Réseau de neurones, variables d'activité",
       "precision_moy": 0.8396803662814099,
       "rappel_moy": 0.8242424242424242,
       "f1_moy": 0.8316774519013326,
@@ -202,7 +202,7 @@
     }
   ],
   "vrais_logements": {
-    "kmeans_origine": 32,
+    "kmeans_activite": 32,
     "kmeans_occupation": 40,
     "modele_supervise": 13,
     "votes": {
@@ -241,7 +241,7 @@
       "mae_rs": 2.2672979910714286
     },
     {
-      "modele": "Régression linéaire (projet initial)",
+      "modele": "Régression linéaire, variables de base",
       "mae": 2.354999367152785,
       "rmse": 3.429477804062614,
       "r2": 0.7382133405899276,
@@ -250,16 +250,16 @@
       "mae_rs": 2.1071191267402054
     },
     {
-      "modele": "Random Forest (projet initial)",
+      "modele": "Random Forest, variables de base",
       "mae": 2.326467523436434,
       "rmse": 3.4165635994643755,
       "r2": 0.7401812209997392,
       "gain_vs_veille": 0.06835013702983739,
       "mae_rp": 2.3489682735227295,
-      "mae_rs": 1.9973940534243566
+      "mae_rs": 1.9973940534243562
     },
     {
-      "modele": "Gradient boosting (variables enrichies)",
+      "modele": "Gradient boosting, variables enrichies",
       "mae": 2.2958713820527765,
       "rmse": 3.3600300588466245,
       "r2": 0.7487084740098182,
@@ -272,7 +272,7 @@
     {
       "groupe": "RP",
       "saison": "hiver",
-      "generateur": "initial",
+      "generateur": "profil_moyen",
       "mae_profil_moyen": 0.0009538621542077875,
       "mae_ecart_type": 0.2621142072176818,
       "wasserstein_total_jour": 9.58063619387228,
@@ -283,7 +283,7 @@
     {
       "groupe": "RP",
       "saison": "hiver",
-      "generateur": "melange",
+      "generateur": "acp_gmm",
       "mae_profil_moyen": 0.006969505181505441,
       "mae_ecart_type": 0.02211831030222251,
       "wasserstein_total_jour": 1.164136945708192,
@@ -294,7 +294,7 @@
     {
       "groupe": "RP",
       "saison": "ete",
-      "generateur": "initial",
+      "generateur": "profil_moyen",
       "mae_profil_moyen": 0.0026476989993307796,
       "mae_ecart_type": 0.16592459710277863,
       "wasserstein_total_jour": 3.4357800664382605,
@@ -305,7 +305,7 @@
     {
       "groupe": "RP",
       "saison": "ete",
-      "generateur": "melange",
+      "generateur": "acp_gmm",
       "mae_profil_moyen": 0.009077804912441818,
       "mae_ecart_type": 0.04471632988859316,
       "wasserstein_total_jour": 0.6778654239061793,
@@ -316,7 +316,7 @@
     {
       "groupe": "RS",
       "saison": "hiver",
-      "generateur": "initial",
+      "generateur": "profil_moyen",
       "mae_profil_moyen": 0.004398299031346409,
       "mae_ecart_type": 0.2642042343367365,
       "wasserstein_total_jour": 11.272755542489763,
@@ -327,7 +327,7 @@
     {
       "groupe": "RS",
       "saison": "hiver",
-      "generateur": "melange",
+      "generateur": "acp_gmm",
       "mae_profil_moyen": 0.010372786983331715,
       "mae_ecart_type": 0.03734424215351715,
       "wasserstein_total_jour": 0.920107127688713,
@@ -338,7 +338,7 @@
     {
       "groupe": "RS",
       "saison": "ete",
-      "generateur": "initial",
+      "generateur": "profil_moyen",
       "mae_profil_moyen": 0.0028279459725316252,
       "mae_ecart_type": 0.1632425900748771,
       "wasserstein_total_jour": 4.174741123637724,
@@ -349,7 +349,7 @@
     {
       "groupe": "RS",
       "saison": "ete",
-      "generateur": "melange",
+      "generateur": "acp_gmm",
       "mae_profil_moyen": 0.007255960353885813,
       "mae_ecart_type": 0.04205711743422303,
       "wasserstein_total_jour": 0.7065747894484027,

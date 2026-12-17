@@ -18,8 +18,8 @@ def jours_du_groupe(courbes: Courbes, masque_clients, saison: str) -> np.ndarray
     return jours[~np.isnan(jours).any(axis=1)]
 
 
-class GenerateurInitial:
-    def fit(self, jours: np.ndarray) -> GenerateurInitial:
+class GenerateurProfilMoyen:
+    def fit(self, jours: np.ndarray) -> GenerateurProfilMoyen:
         self.moyenne = jours.mean(axis=0)
         self.ecart = jours.std(axis=0)
         return self

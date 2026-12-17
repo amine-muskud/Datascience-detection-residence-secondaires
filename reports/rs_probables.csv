@@ -1,4 +1,4 @@
-id,votes,proba_rs,kmeans_origine,kmeans_occupation,modele_supervise,stabilite_kmeans,part_jours_vides,active_day_rate
+id,votes,proba_rs,kmeans_activite,kmeans_occupation,modele_supervise,stabilite_kmeans,part_jours_vides,active_day_rate
 711954092132,3,0.79,1,1,1,1.0,0.313,0.772
 314712006945,3,0.727,1,1,1,1.0,0.363,0.717
 82546700349,3,0.659,1,1,1,1.0,0.264,0.766

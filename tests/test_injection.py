@@ -1,12 +1,12 @@
 import numpy as np
 
 from rsrp import injection
-from rsrp.variables import variables_origine
+from rsrp.variables import variables_activite
 
 
 def test_banc(sim):
     banc = injection.construire(sim.courbes, graine=0)
-    reserve = variables_origine(sim.courbes)["active_day_rate"].to_numpy() >= 1
+    reserve = variables_activite(sim.courbes)["active_day_rate"].to_numpy() >= 1
     assert len(banc.verite) == reserve.sum()
     n_rs = (banc.verite["type"] == "RS").sum()
     assert n_rs == round(reserve.sum() * 0.08)
